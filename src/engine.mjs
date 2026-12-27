@@ -9,7 +9,6 @@ const MAX_READINGS = 50;
 const MAX_FIELDS = 500;
 const MAX_PASSES = 20;
 const MAX_REGIONS = 2000;
-const MAX_SCAN_CHARS = 20000;
 const CLIP_LEN = 120;
 
 const RETAKE = {
@@ -112,11 +111,8 @@ function redactPrivateKeyBlocks(s) {
   return out;
 }
 
-export function redact(value) {
-  const raw = typeof value === "string" ? value : value === null || value === undefined ? "" : String(value);
-  // Redact the full value first. Callers clip only after redaction.
-  let s = clean(raw);
-
+function applySecretPatterns(input) {
+  let s = input;
   if (s.indexOf("PRIVATE KEY") !== -1) {
     s = redactPrivateKeyBlocks(s);
   }
@@ -141,6 +137,29 @@ export function redact(value) {
   return s;
 }
 
+// Remove every invisible or bidi character (the hidden text detector set) from a copy.
+function stripInvisibleChars(str) {
+  let out = "";
+  for (const ch of str) {
+    if (!isInvisibleCodePoint(ch.codePointAt(0))) out += ch;
+  }
+  return out;
+}
+
+export function redact(value) {
+  const raw = typeof value === "string" ? value : value === null || value === undefined ? "" : String(value);
+  // Redact the full value first. Callers clip only after redaction.
+  let s = applySecretPatterns(clean(raw));
+  // An invisible or bidi character placed inside a secret splits it so the
+  // patterns above miss it. Match again on a copy with those characters removed,
+  // and if that copy held a secret, redact the whole original value.
+  if (hasInvisibleChars(raw)) {
+    const stripped = clean(stripInvisibleChars(raw));
+    if (applySecretPatterns(stripped) !== stripped) return "[REDACTED_SECRET]";
+  }
+  return s;
+}
+
 function safeClip(value, maxLen = CLIP_LEN) {
   const r = redact(value);
   if (r.length <= maxLen) return r;
@@ -160,8 +179,7 @@ function isInvisibleCodePoint(cp) {
 
 function hasInvisibleChars(str) {
   if (typeof str !== "string" || str.length === 0) return false;
-  const lim = Math.min(str.length, MAX_SCAN_CHARS);
-  for (let i = 0; i < lim; ) {
+  for (let i = 0; i < str.length; ) {
     const cp = str.codePointAt(i);
     if (isInvisibleCodePoint(cp)) return true;
     i += cp > 0xffff ? 2 : 1;
@@ -171,10 +189,9 @@ function hasInvisibleChars(str) {
 
 function stripInvisibleAndLower(str) {
   if (typeof str !== "string" || str.length === 0) return "";
-  const lim = Math.min(str.length, MAX_SCAN_CHARS);
   let out = "";
   let prevSpace = false;
-  for (let i = 0; i < lim; ) {
+  for (let i = 0; i < str.length; ) {
     const cp = str.codePointAt(i);
     i += cp > 0xffff ? 2 : 1;
     if (isInvisibleCodePoint(cp)) continue;
@@ -211,7 +228,6 @@ function containsThinkingMarkup(str) {
 function normalizeFieldValue(val) {
   if (val === null || val === undefined) return "";
   let s = typeof val === "string" ? val : typeof val === "number" || typeof val === "boolean" ? String(val) : "";
-  if (s.length > MAX_SCAN_CHARS) s = s.slice(0, MAX_SCAN_CHARS);
   s = stripInvisibleAndLower(s);
   if (s.length > 0) {
     const first = s[0];

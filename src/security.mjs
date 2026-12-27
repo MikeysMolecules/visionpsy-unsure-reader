@@ -65,6 +65,11 @@ export function isOutputUnsafeCode(c) {
   if (c >= 0x202a && c <= 0x202e) return true;
   if (c >= 0x2060 && c <= 0x206f) return true;
   if (c === 0xfeff) return true;
+  // Also escape every invisible character the hidden text check flags, including
+  // astral plane tag characters (U+E0000 to U+E007F).
+  if (c === 0x034f || c === 0x180e) return true;
+  if (c >= 0xfe00 && c <= 0xfe0f) return true;
+  if (c >= 0xe0000 && c <= 0xe007f) return true;
   return false;
 }
 
@@ -72,13 +77,14 @@ export function isOutputUnsafeCode(c) {
 export function clean(value) {
   const text = String(value ?? "");
   let out = "";
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
+  // Iterate by Unicode code point so astral characters are seen whole.
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
     if (isOutputUnsafeCode(c)) {
-      out += "\\u" + c.toString(16).padStart(4, "0");
+      out += c > 0xffff ? "\\u{" + c.toString(16) + "}" : "\\u" + c.toString(16).padStart(4, "0");
       continue;
     }
-    out += text[i];
+    out += ch;
   }
   return out;
 }
