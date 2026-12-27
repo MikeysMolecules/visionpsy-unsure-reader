@@ -753,11 +753,17 @@ function evaluateRootObject(root) {
   };
 }
 
+// Browser safe UTF-8 byte count. The demo inlines this engine, so no Node only global may be used here.
+const UTF8_ENCODER = new TextEncoder();
+export function utf8ByteLength(text) {
+  return UTF8_ENCODER.encode(String(text)).length;
+}
+
 export function checkText(text) {
   if (typeof text !== "string") {
     return errorResult("VUR001", "Input must be a JSON string.");
   }
-  if (Buffer.byteLength(text, "utf8") > MAX_FILE_BYTES) {
+  if (utf8ByteLength(text) > MAX_FILE_BYTES) {
     return errorResult("VUR010", `Input exceeds maximum size of ${MAX_FILE_BYTES} bytes.`);
   }
   const parsed = parseJsonStrict(text);

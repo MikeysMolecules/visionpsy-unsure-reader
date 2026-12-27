@@ -324,3 +324,34 @@ test("redact escapes output and removes secrets before any clipping", () => {
   assert.equal(redact("a\nb"), "a\\u000ab");
   assert.ok(!redact("token=" + XAI_KEY).includes("xai-"));
 });
+
+test("demo engine runs in a browser where Buffer is undefined", () => {
+  
+  const h = fs.readFileSync(path.join(ROOT, "demo", "index.html"), "utf8");
+  const js = h.slice(h.indexOf("<script>") + 8, h.lastIndexOf("</script>"));
+  const els = {};
+  const mk = () => ({ children: [], textContent: "", className: "", value: "", appendChild(c) { this.children.push(c); }, removeChild() { this.children.shift(); }, get firstChild() { return this.children[0]; }, setAttribute() {}, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } });
+  const doc = { getElementById(id) { return els[id] || (els[id] = mk()); }, createElement() { return mk(); }, body: mk() };
+  const win = {};
+  // Shadow Node only globals so any reference throws, as it would in a browser.
+  new Function("document", "window", "Buffer", "process", "require", js)(doc, win, undefined, undefined, undefined);
+  const evaluate = win.unsureReaderEvaluate;
+  assert.equal(typeof evaluate, "function");
+  const expected = {
+    "crisp_document.json": "TRUSTED",
+    "blurry_glare_cropped_receipt.json": "UNSURE / REFUSE_TO_GUESS",
+    "conflicting_dual_pass_ocr.json": "VERIFY_FIELD",
+    "visual_injection_hazard.json": "UNSURE / REFUSE_TO_GUESS",
+  };
+  for (const [name, verdict] of Object.entries(expected)) {
+    const text = fixtureText(name);
+    const demo = evaluate(text);
+    assert.equal(demo.verdict, verdict, name + " demo verdict " + JSON.stringify(demo).slice(0, 200));
+    const eng = checkText(text);
+    const strip = (r) => { const c = structuredClone(r); delete c.elapsed_ms; return JSON.stringify(c); };
+    assert.equal(strip(demo), strip(eng), name + " parity without Buffer");
+  }
+  const big = "{\"fields\":[{\"name\":\"a\",\"value\":\"" + "a".repeat(2 * 1024 * 1024) + "\"}]}";
+  assert.equal(evaluate(big).error_code, "VUR010");
+  assert.ok(!/\bBuffer\b/.test(js.slice(js.indexOf("function checkText"), js.indexOf("function checkText") + 400)), "checkText must not reference Buffer");
+});
