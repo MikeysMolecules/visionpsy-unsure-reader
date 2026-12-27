@@ -140,9 +140,19 @@ function applySecretPatterns(input) {
 // Remove every invisible or bidi character (the hidden text detector set) from a copy.
 function stripInvisibleChars(str) {
   let out = "";
-  for (const ch of str) {
-    if (!isInvisibleCodePoint(ch.codePointAt(0))) out += ch;
+  let runStart = 0;
+  let i = 0;
+  while (i < str.length) {
+    const cp = str.codePointAt(i);
+    const w = cp > 0xffff ? 2 : 1;
+    if (isInvisibleCodePoint(cp)) {
+      if (i > runStart) out += str.slice(runStart, i);
+      runStart = i + w;
+    }
+    i += w;
   }
+  if (runStart === 0) return str;
+  if (runStart < str.length) out += str.slice(runStart);
   return out;
 }
 
@@ -189,23 +199,41 @@ function hasInvisibleChars(str) {
 
 function stripInvisibleAndLower(str) {
   if (typeof str !== "string" || str.length === 0) return "";
+  // ASCII runs are copied by slice and lowercased together, so scanning a
+  // multi-megabyte string stays linear and fast. Non-ASCII code points are
+  // lowercased one at a time, exactly as before.
   let out = "";
   let prevSpace = false;
+  let runStart = -1;
+  const flush = (end) => {
+    if (runStart !== -1) {
+      out += str.slice(runStart, end).toLowerCase();
+      runStart = -1;
+    }
+  };
   for (let i = 0; i < str.length; ) {
     const cp = str.codePointAt(i);
-    i += cp > 0xffff ? 2 : 1;
-    if (isInvisibleCodePoint(cp)) continue;
-    const ch = String.fromCodePoint(cp);
-    if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") {
+    const w = cp > 0xffff ? 2 : 1;
+    if (isInvisibleCodePoint(cp)) {
+      flush(i);
+    } else if (cp === 32 || cp === 9 || cp === 10 || cp === 13) {
+      flush(i);
       if (!prevSpace) {
         out += " ";
         prevSpace = true;
       }
     } else {
-      out += ch.toLowerCase();
       prevSpace = false;
+      if (cp < 128) {
+        if (runStart === -1) runStart = i;
+      } else {
+        flush(i);
+        out += String.fromCodePoint(cp).toLowerCase();
+      }
     }
+    i += w;
   }
+  flush(str.length);
   return out.trim();
 }
 

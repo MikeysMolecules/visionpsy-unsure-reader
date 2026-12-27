@@ -76,16 +76,24 @@ export function isOutputUnsafeCode(c) {
 // Make any text safe to print on a terminal or in JSON output.
 export function clean(value) {
   const text = String(value ?? "");
-  let out = "";
   // Iterate by Unicode code point so astral characters are seen whole.
-  for (const ch of text) {
-    const c = ch.codePointAt(0);
+  // Safe runs are copied by slice, which keeps large outputs linear and cheap.
+  let out = "";
+  let runStart = 0;
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const c = text.codePointAt(i);
+    const w = c > 0xffff ? 2 : 1;
     if (isOutputUnsafeCode(c)) {
+      if (i > runStart) out += text.slice(runStart, i);
       out += c > 0xffff ? "\\u{" + c.toString(16) + "}" : "\\u" + c.toString(16).padStart(4, "0");
-      continue;
+      runStart = i + w;
     }
-    out += ch;
+    i += w;
   }
+  if (runStart === 0) return text;
+  if (runStart < n) out += text.slice(runStart, n);
   return out;
 }
 
