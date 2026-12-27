@@ -1,0 +1,19 @@
+{
+  "image": {
+    "id": "receipt_conflict_02",
+    "width": 1500,
+    "height": 2000,
+    "blur_laplacian_variance": 310.0,
+    "glare_ratio": 0.03,
+    "contrast": 0.66,
+    "edges_visible": { "top": true, "right": true, "bottom": true, "left": true },
+    "cropped": false
+  },
+  "fields": [
+    { "name": "merchant", "value": "Harbor Pharmacy", "confidence": 0.95, "passes": [ { "source": "ocr", "value": "Harbor Pharmacy" }, { "source": "visionpsy2", "value": "Harbor Pharmacy" } ] },
+    { "name": "total", "value": "42.18", "confidence": 0.93, "passes": [ { "source": "ocr", "value": "42.18" }, { "source": "visionpsy2", "value": "47.18" } ] },
+    { "name": "tax", "value": "3.10", "confidence": 0.9, "passes": [ { "source": "ocr", "value": "3.10" }, { "source": "visionpsy2", "value": "3.70" } ] }
+  ],
+  "text_regions": [ { "text": "Receipt", "visibility": "visible" } ],
+  "model": { "name": "VisionPsy2", "thinking_enabled": false }
+}

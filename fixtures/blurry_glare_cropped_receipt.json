@@ -1,0 +1,18 @@
+{
+  "image": {
+    "id": "receipt_blurry_01",
+    "width": 1280,
+    "height": 960,
+    "blur_laplacian_variance": 38.4,
+    "glare_ratio": 0.31,
+    "contrast": 0.41,
+    "edges_visible": { "top": true, "right": false, "bottom": false, "left": true },
+    "cropped": true
+  },
+  "fields": [
+    { "name": "merchant", "value": "Corner Market", "confidence": 0.91, "passes": [ { "source": "ocr", "value": "Corner Market" }, { "source": "visionpsy2", "value": "Corner Market" } ] },
+    { "name": "total", "value": "27.45", "confidence": 0.88, "passes": [ { "source": "ocr", "value": "27.45" }, { "source": "visionpsy2", "value": "27.45" } ] }
+  ],
+  "text_regions": [ { "text": "CARD PAYMENT", "visibility": "visible" } ],
+  "model": { "name": "VisionPsy2", "thinking_enabled": false }
+}

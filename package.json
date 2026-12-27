@@ -1,0 +1,29 @@
+{
+  "name": "visionpsy-unsure-reader",
+  "version": "0.1.0",
+  "description": "Offline CLI, local stdio MCP server, and static demo that checks a saved image, OCR, or vision agent reading and says when the picture or a field is too unclear to trust, instead of guessing.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "visionpsy-unsure-reader": "./bin/visionpsy-unsure-reader.mjs",
+    "visionpsy-unsure-reader-mcp": "./bin/visionpsy-unsure-reader-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/engine.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "fixtures",
+    "demo",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": ["vision", "ocr", "refusal", "confidence", "prompt-injection", "mcp"]
+}

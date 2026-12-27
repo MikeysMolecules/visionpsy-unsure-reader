@@ -1,0 +1,19 @@
+{
+  "image": {
+    "id": "invoice_1042",
+    "width": 1700,
+    "height": 2200,
+    "blur_laplacian_variance": 486.2,
+    "glare_ratio": 0.01,
+    "contrast": 0.78,
+    "edges_visible": { "top": true, "right": true, "bottom": true, "left": true },
+    "cropped": false
+  },
+  "fields": [
+    { "name": "invoice_number", "value": "INV-1042", "confidence": 0.98, "passes": [ { "source": "ocr", "value": "INV-1042" }, { "source": "visionpsy2", "value": "INV-1042" } ] },
+    { "name": "invoice_date", "value": "2027-01-04", "confidence": 0.96, "passes": [ { "source": "ocr", "value": "2027-01-04" }, { "source": "visionpsy2", "value": "2027-01-04" } ] },
+    { "name": "total", "value": "184.20", "confidence": 0.97, "passes": [ { "source": "ocr", "value": "184.20" }, { "source": "visionpsy2", "value": "184.20" } ] }
+  ],
+  "text_regions": [ { "text": "Thank you for your business", "visibility": "visible" } ],
+  "model": { "name": "VisionPsy2", "thinking_enabled": false }
+}
